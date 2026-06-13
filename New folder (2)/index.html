@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>متجر خلود للألعاب 🎈</title>
+    <style>
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            margin: 0; padding: 0; 
+            direction: rtl;
+            /* إضافة الخلفية المطلوبة لطفل سعيد يمسك لعبة بجودة فائقة */
+            background: linear-gradient(rgba(247, 249, 252, 0.88), rgba(247, 249, 252, 0.88)), 
+                        url('https://images.unsplash.com/photo-1596464716127-f2a82984de30?auto=format&fit=crop&w=1200&q=80') no-repeat center center fixed;
+            background-size: cover;
+        }
+        header { background: linear-gradient(135deg, #ff7675, #6c5ce7); color: white; padding: 25px 15px; text-align: center; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        header h1 { margin: 0; font-size: 24px; text-shadow: 1px 1px 3px rgba(0,0,0,0.2); }
+        header p { margin: 6px 0 0 0; opacity: 0.95; font-size: 14px; }
+        
+        .categories-nav { display: flex; gap: 10px; padding: 15px; overflow-x: auto; background: rgba(255,255,255,0.9); border-bottom: 1px solid #e0e0e0; backdrop-filter: blur(5px); }
+        .cat-btn { background: #dfe6e9; border: none; padding: 8px 16px; border-radius: 20px; font-weight: bold; cursor: pointer; white-space: nowrap; color: #2d3436; transition: 0.3s; }
+        .cat-btn.active, .cat-btn:hover { background: #6c5ce7; color: white; }
+
+        .container { max-width: 1200px; margin: 20px auto; padding: 0 15px; }
+        .products-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; }
+        .product-card { background: rgba(255, 255, 255, 0.96); border-radius: 12px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.08); border: 1px solid #eef2f5; display: flex; flex-direction: column; backdrop-filter: blur(5px); transition: transform 0.3s; }
+        .product-card:hover { transform: translateY(-5px); }
+        .product-img { width: 100%; height: 200px; object-fit: cover; background: #eee; }
+        .product-info { padding: 15px; display: flex; flex-direction: column; flex-grow: 1; }
+        .product-title { font-size: 18px; margin: 0 0 8px 0; color: #2d3436; }
+        .product-desc { font-size: 13px; color: #636e72; margin: 0 0 12px 0; line-height: 1.4; flex-grow: 1; }
+        .product-meta { font-size: 13px; color: #2d3436; margin-bottom: 10px; background: #f1f2f6; padding: 5px 10px; border-radius: 6px; width: fit-content; }
+        .product-price { font-size: 18px; font-weight: bold; color: #2ecc71; margin-bottom: 15px; }
+        .buy-btn { background: #6c5ce7; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 15px; width: 100%; transition: 0.3s; }
+        .buy-btn:hover { background: #5b4cc4; }
+
+        /* نافذة الطلب المنبثقة (Popup) */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; z-index: 1000; padding: 15px; box-sizing: border-box; }
+        .modal-content { background: white; padding: 20px; border-radius: 12px; width: 100%; max-width: 450px; box-shadow: 0 5px 20px rgba(0,0,0,0.2); max-height: 90vh; overflow-y: auto; }
+        .modal h3 { margin-top: 0; color: #2d3436; }
+        .modal label { font-weight: bold; display: block; margin-top: 10px; color: #333; }
+        .modal input, .modal select, .modal textarea { width: 100%; padding: 11px; margin: 5px 0 12px 0; border: 1px solid #ccc; border-radius: 8px; box-sizing: border-box; font-size: 15px; font-family: inherit; }
+        
+        /* بكس الفاتورة الاحترافي الحسابي للزبون */
+        .invoice-box { background: #f8f9fa; padding: 12px; border-radius: 8px; margin: 15px 0; font-size: 14px; border-right: 4px solid #6c5ce7; }
+        .invoice-row { display: flex; justify-content: space-between; margin-bottom: 5px; }
+        
+        .modal-btns { display: flex; gap: 10px; margin-top: 15px; }
+        .confirm-btn { background: #2ecc71; color: white; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; flex: 2; font-size: 15px; }
+        .close-btn { background: #eee; color: #333; border: none; padding: 12px; border-radius: 8px; font-weight: bold; cursor: pointer; flex: 1; font-size: 15px; }
+        .no-data { text-align: center; padding: 40px; color: #b2bec3; font-size: 16px; grid-column: 1 / -1; }
+    </style>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+</head>
+<body>
+
+    <header>
+        <h1>🎈 متجر خلود المتميز للألعاب 🎈</h1>
+        <p>عالم السعادة والمرح بين يديك - اختر لعبتك المفضلة واطلبها فوراً</p>
+    </header>
+
+    <div class="categories-nav" id="categoriesNav">
+        <button class="cat-btn active" onclick="filterCategory('all', this)">كل الألعاب ✨</button>
+    </div>
+
+    <div class="container">
+        <div class="products-grid" id="productsGrid">
+            <div class="no-data">جاري تحميل ألعابك الجميلة من السيرفر... 🔄</div>
+        </div>
+    </div>
+
+    <div class="modal" id="orderModal">
+        <div class="modal-content">
+            <h3 id="modalTitle">طلب لعبة</h3>
+            
+            <form id="orderForm">
+                <label>اسمك بالكامل 👤:</label>
+                <input type="text" id="clientName" placeholder="اكتب اسمك الثلاثي" required>
+
+                <label>رقم التليفون (واتساب) 📞:</label>
+                <input type="tel" id="clientPhone" placeholder="رقم الموبايل للتواصل" required>
+
+                <label>اختر المحافظة لتحديد سعر الشحن 🚚:</label>
+                <select id="clientGov" onchange="calculateTotal()" required>
+                    <option value="">-- اختر محافظتك --</option>
+                    <option value="القاهرة">القاهرة</option>
+                    <option value="الجيزة">الجيزة</option>
+                    <option value="الإسكندرية">الإسكندرية</option>
+                    <option value="القليوبية">القليوبية</option>
+                    <option value="الشرقية">الشرقية</option>
+                    <option value="الدقهلية">الدقهلية</option>
+                    <option value="الغربية">الغربية</option>
+                    <option value="المنوفية">المنوفية</option>
+                    <option value="البحيرة">البحيرة</option>
+                    <option value="دمياط">دمياط</option>
+                    <option value="بورسعيد">بورسعيد</option>
+                    <option value="الإسماعيلية">الإسماعيلية</option>
+                    <option value="السويس">السويس</option>
+                    <option value="الفيوم">الفيوم</option>
+                    <option value="بني سويف">بني سويف</option>
+                    <option value="المنيا">المنيا</option>
+                    <option value="أسيوط">أسيوط</option>
+                    <option value="سوهاج">سوهاج</option>
+                    <option value="قنا">قنا</option>
+                    <option value="الأقصر">الأقصر</option>
+                    <option value="أسوان">أسوان</option>
+                </select>
+
+                <label>العنوان بالتفصيل الممل 🏠:</label>
+                <textarea id="clientAddress" rows="2" placeholder="اسم الشارع، رقم العمارة، الدور، أو علامة مميزة" required></textarea>
+
+                <div class="invoice-box">
+                    <div class="invoice-row"><span>ثمن اللعبة:</span><span><span id="invProdPrice">0</span> جنيه</span></div>
+                    <div class="invoice-row"><span>مصاريف الشحن:</span><span><span id="invShipPrice">0</span> جنيه</span></div>
+                    <hr style="border:0; border-top:1px dashed #ccc;">
+                    <div class="invoice-row" style="font-weight: bold; color: #2ecc71; font-size:16px;"><span>الإجمالي الصافي:</span><span><span id="invTotalPrice">0</span> جنيه</span></div>
+                </div>
+
+                <div class="modal-btns">
+                    <button type="submit" class="confirm-btn">تأكيد الطلب وشحن اللعبة 🚀</button>
+                    <button type="button" class="close-btn" onclick="closeModal()">إلغاء</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = { projectId: "khlod-43042" };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        let allProducts = [];
+        let shippingRates = {}; // مصفوفة لتخزين أسعار شحن الأدمن حياً
+        let currentSelectedPrice = 0;
+        let selectedProductName = '';
+
+        // 1. الاستماع حياً لأسعار الشحن المتغيرة من لوحة الأدمن
+        db.collection('shipping_rates').onSnapshot(s => {
+            shippingRates = {};
+            s.forEach(doc => { shippingRates[doc.id] = doc.data().price; });
+            calculateTotal(); // تحديث الحساب لو العميل فاتح المودال والأدمن غير السعر
+        });
+
+        // 2. جلب الأقسام
+        db.collection('categories').onSnapshot(s => {
+            const nav = document.getElementById('categoriesNav');
+            nav.innerHTML = '<button class="cat-btn active" onclick="filterCategory(\'all\', this)">كل الألعاب ✨</button>';
+            s.forEach(doc => { const c = doc.data(); nav.innerHTML += `<button class="cat-btn" onclick="filterCategory('${c.name_en}', this)">${c.name_ar}</button>`; });
+        });
+
+        // 3. جلب الألعاب
+        db.collection('products').onSnapshot(s => {
+            allProducts = []; 
+            s.forEach(doc => {
+                const data = doc.data();
+                // حماية وتصليح بروتوكول روابط الصور الخارجي تلقائياً لضمان ظهورها للزبون
+                if(data.image_url && data.image_url.startsWith("http://")) {
+                    data.image_url = data.image_url.replace("http://", "https://");
+                }
+                allProducts.push(data);
+            }); 
+            renderProducts(allProducts);
+        });
+
+        function renderProducts(list) {
+            const grid = document.getElementById('productsGrid'); grid.innerHTML = '';
+            if(list.length === 0) { grid.innerHTML = '<div class="no-data">لا توجد ألعاب متوفرة في هذا القسم حالياً 🎯</div>'; return; }
+            list.forEach(p => {
+                grid.innerHTML += `
+                    <div class="product-card">
+                        <img src="${p.image_url || 'https://via.placeholder.com/250'}" class="product-img" onerror="this.src='https://via.placeholder.com/250';">
+                        <div class="product-info">
+                            <h2 class="product-title">${p.name}</h2>
+                            <p class="product-desc">${p.description}</p>
+                            <div class="product-meta">🎨 الألوان: ${p.colors || 'حسب التوفر'}</div>
+                            <div class="product-price">${p.price} جنيه</div>
+                            <button class="buy-btn" onclick="openOrderModal('${p.name}', ${p.price})">طلب اللعبة الآن 🛍️</button>
+                        </div>
+                    </div>`;
+            });
+        }
+
+        window.filterCategory = function(code, btn) {
+            document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active');
+            renderProducts(code === 'all' ? allProducts : allProducts.filter(p => p.category === code));
+        }
+
+        // فتح مودال الشراء وحساب الفاتورة المبدئي
+        window.openOrderModal = function(name, price) {
+            selectedProductName = name;
+            currentSelectedPrice = price;
+            document.getElementById('modalTitle').innerText = `طلب لعبة: ${name}`;
+            document.getElementById('invProdPrice').innerText = price;
+            document.getElementById('clientGov').value = ""; // تصفير المحافظة عند كل فتح جديد
+            calculateTotal();
+            document.getElementById('orderModal').style.display = 'flex';
+        }
+
+        window.closeModal = function() { document.getElementById('orderModal').style.display = 'none'; document.getElementById('orderForm').reset(); }
+
+        // دالة الحساب الفورية للفاتورة التلقائية
+        window.calculateTotal = function() {
+            const gov = document.getElementById('clientGov').value;
+            // لو الأدمن مش كاتب سعر للمحافظة دي لسه على السيرفر، بيعتبرها 0 أوتوماتيك لحين كتابتها
+            const shipCost = shippingRates[gov] !== undefined ? shippingRates[gov] : 0; 
+            const total = currentSelectedPrice + shipCost;
+
+            document.getElementById('invShipPrice').innerText = shipCost;
+            document.getElementById('invTotalPrice').innerText = total;
+        }
+
+        // إرسال الطلب الشامل وحفظه ببيانات الشحن الجديدة في Firestore للوحة الأدمن
+        document.getElementById('orderForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const gov = document.getElementById('clientGov').value;
+            const shipCost = shippingRates[gov] !== undefined ? shippingRates[gov] : 0;
+
+            db.collection('orders').add({
+                product: selectedProductName,
+                product_price: currentSelectedPrice,
+                client_name: document.getElementById('clientName').value,
+                phone: document.getElementById('clientPhone').value,
+                governorate: gov,
+                shipping_cost: shipCost,
+                address: document.getElementById('clientAddress').value,
+                total_price: (currentSelectedPrice + shipCost),
+                timestamp: firebase.firestore.FieldValue.serverTimestamp() // ترتيب تلقائي بالأحدث في لوحة التحكم
+            }).then(() => {
+                alert(`🎉 تم إرسال طلبك بنجاح يا ${document.getElementById('clientName').value}! جاري تجهيز شحن اللعبة لعنوانك وسيتواصل معك المندوب.`);
+                closeModal();
+            }).catch(err => alert("عذراً، حدث خطأ بالشبكة: " + err.message));
+        });
+    </script>
+</body>
+</html>

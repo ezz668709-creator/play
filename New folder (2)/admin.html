@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة إدارة متجر خلود - نسخة الشحن المتقدمة</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; margin: 0; padding: 15px; background-color: #f4f6f9; direction: rtl; }
+        .admin-box { background: white; padding: 20px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); max-width: 700px; margin: 20px auto; }
+        h2 { color: #2c3e50; text-align: center; margin-top: 0; }
+        label { font-weight: bold; color: #333; display: block; margin-top: 12px; }
+        input, select, textarea { width: 100%; padding: 12px; margin: 6px 0 15px 0; border-radius: 8px; border: 1px solid #ccc; box-sizing: border-box; font-size: 15px; }
+        button { background-color: #2ecc71; color: white; border: none; padding: 14px; cursor: pointer; border-radius: 8px; font-size: 16px; font-weight: bold; width: 100%; transition: 0.3s; }
+        button:hover { opacity: 0.9; }
+        .tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+        .tab-btn { background-color: #7f8c8d; flex: 1; border-radius: 6px; color: white; padding: 10px; border: none; font-weight: bold; cursor: pointer; min-width: 110px; }
+        .tab-btn.active { background-color: #3498db; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .item-list-row { display: flex; justify-content: space-between; align-items: center; background: #f9f9f9; padding: 10px; margin-bottom: 8px; border-radius: 6px; border-right: 4px solid #3498db; }
+        .product-preview-box { display: flex; align-items: center; gap: 15px; width: 100%; }
+        .thumb-img { width: 50px; height: 50px; object-fit: cover; border-radius: 6px; background: #eee; }
+        .order-card { background: #f9f9f9; border-right: 5px solid #2ecc71; padding: 15px; margin-bottom: 15px; border-radius: 8px; }
+        .shipping-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    </style>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+</head>
+<body>
+
+    <div class="admin-box">
+        <h2>🔥 لوحة تحكم متجر خلود (إدارة الشحن والمنتجات)</h2>
+        
+        <div class="tabs">
+            <button class="tab-btn active" id="btn-prod" onclick="switchTab('products-tab', 'btn-prod')">📦 الألعاب</button>
+            <button class="tab-btn" id="btn-cats" onclick="switchTab('categories-tab', 'btn-cats')">📁 الأقسام</button>
+            <button class="tab-btn" id="btn-ship" onclick="switchTab('shipping-tab', 'btn-ship')">🚚 أسعار الشحن</button>
+            <button class="tab-btn" id="btn-ord" onclick="switchTab('orders-tab', 'btn-ord')">📥 الطلبات</button>
+        </div>
+
+        <div id="products-tab" class="tab-content active">
+            <form id="addProductForm">
+                <label>اسم اللعبة:</label>
+                <input type="text" id="prodName" required>
+                <label>اختر القسم:</label>
+                <select id="prodCategory" required><option value="">جاري التحميل...</option></select>
+                <label>السعر (بالجنيه):</label>
+                <input type="number" id="prodPrice" required>
+                <label>الألوان:</label>
+                <input type="text" id="prodColors">
+                <label>اختر صورة 📷:</label>
+                <input type="file" id="prodImageFile" accept="image/*">
+                <label>أو رابط صورة مباشر 🔗:</label>
+                <input type="url" id="prodImageUrlDirect">
+                <label>الوصف:</label>
+                <textarea id="prodDesc" rows="3" required></textarea>
+                <button type="submit">رفع وتحديث المتجر فوراً 🚀</button>
+            </form>
+            <h3 style="margin-top: 25px;">🎮 الألعاب الحالية:</h3>
+            <div id="adminProductsList"></div>
+        </div>
+
+        <div id="categories-tab" class="tab-content">
+            <form id="addCategoryForm">
+                <label>اسم القسم بالعربي:</label>
+                <input type="text" id="catNameAr" required>
+                <label>كود القسم بالإنجليزي:</label>
+                <input type="text" id="catNameEn" required>
+                <button type="submit">إضافة قسم ➕</button>
+            </form>
+            <div id="categoriesList" style="margin-top:20px;"></div>
+        </div>
+
+        <div id="shipping-tab" class="tab-content">
+            <h3>🚚 تحديد وتعديل أسعار شحن المحافظات</h3>
+            <form id="shippingForm">
+                <div class="shipping-grid">
+                    <div>
+                        <label>المحافظة:</label>
+                        <select id="shipGovernorate" required>
+                            <option value="القاهرة">القاهرة</option>
+                            <option value="الجيزة">الجيزة</option>
+                            <option value="الإسكندرية">الإسكندرية</option>
+                            <option value="القليوبية">القليوبية</option>
+                            <option value="الشرقية">الشرقية</option>
+                            <option value="الدقهلية">الدقهلية</option>
+                            <option value="الغربية">الغربية</option>
+                            <option value="المنوفية">المنوفية</option>
+                            <option value="البحيرة">البحيرة</option>
+                            <option value="دمياط">دمياط</option>
+                            <option value="بورسعيد">بورسعيد</option>
+                            <option value="الإسماعيلية">الإسماعيلية</option>
+                            <option value="السويس">السويس</option>
+                            <option value="الفيوم">الفيوم</option>
+                            <option value="بني سويف">بني سويف</option>
+                            <option value="المنيا">المنيا</option>
+                            <option value="أسيوط">أسيوط</option>
+                            <option value="سوهاج">سوهاج</option>
+                            <option value="قنا">قنا</option>
+                            <option value="الأقصر">الأقصر</option>
+                            <option value="أسوان">أسوان</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>سعر الشحن (جنيه):</label>
+                        <input type="number" id="shipPrice" placeholder="مثال: 50" required>
+                    </div>
+                </div>
+                <button type="submit" style="background-color: #3498db;">حفظ / تعديل سعر الشحن 💾</button>
+            </form>
+            <h3 style="margin-top:20px;">💵 الأسعار الحالية المسجلة بالسيرفر:</h3>
+            <div id="shippingRatesList">جاري التحميل...</div>
+        </div>
+
+        <div id="orders-tab" class="tab-content">
+            <h3>📥 طلبات الزبائن الحالية</h3>
+            <div id="ordersList"></div>
+        </div>
+    </div>
+
+    <script>
+        const firebaseConfig = { projectId: "khlod-43042" };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        window.switchTab = function(tabId, btnId) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+            document.getElementById(btnId).classList.add('active');
+        }
+
+        // جلب الأقسام والمنتجات
+        db.collection('categories').onSnapshot(s => {
+            const sel = document.getElementById('prodCategory'); const list = document.getElementById('categoriesList');
+            sel.innerHTML = ''; list.innerHTML = '';
+            s.forEach(doc => { const c = doc.data(); sel.innerHTML += `<option value="${c.name_en}">${c.name_ar}</option>`; list.innerHTML += `<div class="item-list-row"><span>${c.name_ar}</span><button onclick="db.collection('categories').doc('${doc.id}').delete()">حذف</button></div>`; });
+        });
+
+        db.collection('products').onSnapshot(s => {
+            const container = document.getElementById('adminProductsList'); container.innerHTML = '';
+            s.forEach(doc => { const p = doc.data(); container.innerHTML += `<div class="item-list-row"><div class="product-preview-box"><img src="${p.image_url}" class="thumb-img"><span><strong>${p.name}</strong> - ${p.price} ج</span></div><button onclick="db.collection('products').doc('${doc.id}').delete()">حذف</button></div>`; });
+        });
+
+        // كود التحكم في حفظ وتعديل أسعار الشحن
+        document.getElementById('shippingForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const gov = document.getElementById('shipGovernorate').value;
+            const price = parseFloat(document.getElementById('shipPrice').value);
+            
+            db.collection('shipping_rates').doc(gov).set({ price: price })
+            .then(() => { alert("🚀 تم تحديث سعر شحن محافظة " + gov); document.getElementById('shippingForm').reset(); });
+        });
+
+        // عرض قائمة أسعار الشحن الحالية
+        db.collection('shipping_rates').onSnapshot(s => {
+            const list = document.getElementById('shippingRatesList'); list.innerHTML = '';
+            s.forEach(doc => { list.innerHTML += `<div class="item-list-row"><span>📍 ${doc.id}</span> <span><strong>${doc.data().price} جنيه</strong></span></div>`; });
+        });
+
+        // رفع لعبة جديدة
+        document.getElementById('addProductForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const file = document.getElementById('prodImageFile').files[0];
+            let directUrl = document.getElementById('prodImageUrlDirect').value.trim();
+            
+            function save(url) {
+                db.collection('products').add({ name: document.getElementById('prodName').value, category: document.getElementById('prodCategory').value, price: parseFloat(document.getElementById('prodPrice').value), colors: document.getElementById('prodColors').value, image_url: url, description: document.getElementById('prodDesc').value })
+                .then(() => { alert("تم الإضافة!"); document.getElementById('addProductForm').reset(); });
+            }
+            if(directUrl) { save(directUrl); }
+            else if(file) {
+                const fd = new FormData(); fd.append('image', file); fd.append('key', 'd32c0d8df3029f64a51ebbb35bc8f5ef');
+                fetch('https://api.imgbb.com/1/upload', { method: 'POST', body: fd }).then(r => r.json()).then(res => save(res.data.url));
+            }
+        });
+
+        // عرض الطلبات بالتفصيل مع حساب الشحن والمجموع الإجمالي
+        db.collection('orders').orderBy('timestamp', 'desc').onSnapshot(s => {
+            const list = document.getElementById('ordersList'); list.innerHTML = '';
+            s.forEach(doc => {
+                const o = doc.data();
+                list.innerHTML += `
+                    <div class="order-card">
+                        <strong>📦 اللعبة: ${o.product} (${o.product_price} ج)</strong>
+                        <p>👤 العميل: ${o.client_name} | 📞: ${o.phone}</p>
+                        <p>📍 المحافظة: ${o.governorate} | الشحن: ${o.shipping_cost} ج</p>
+                        <p>🏠 العنوان بالتفصيل: ${o.address}</p>
+                        <hr>
+                        <p style="color:#2ecc71; font-weight:bold; margin:0;">💰 الحساب الإجمالي للمندوب: ${o.total_price} جنيه</p>
+                    </div>`;
+            });
+        });
+    </script>
+</body>
+</html>
